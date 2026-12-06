@@ -1,5 +1,6 @@
-## 1. Thème du projet
-Analyse intelligente des vols et des retards aéroportuaires.
+# Analyse des vols et des retards aéroportuaires
+
+Projet Python et Streamlit issu de G2-team3.
 
 ## 2. Description du projet
 Ce projet vise à analyser les données des vols afin d'étudier les retards aériens, de comparer les performances des compagnies aériennes et des aéroports, et d'identifier les tendances et les anomalies.
@@ -9,7 +10,8 @@ Ce projet vise à analyser les données des vols afin d'étudier les retards aé
 - Pandas
 - MongoDB
 - Streamlit
-- Matplotlib
+- Matplotlib et ReportLab
+- scikit-learn pour la détection d’anomalies avec Isolation Forest
 
 ## 4. Données utilisées
 Le projet utilise trois fichiers CSV, placés dans le dossier `data/` :
@@ -22,16 +24,20 @@ Le projet utilise trois fichiers CSV, placés dans le dossier `data/` :
 Sources de données → ETL → MongoDB → Pandas → Analyse → Dashboard Streamlit.
 
 ```
-G2-team3/
+Analyse-des-vols-et-retards/
 ├── backend/
 │   ├── etl.py
 │   ├── database.py
 │   ├── analysis.py
-│   └── report.py
+│   ├── report.py
+│   ├── prediction.py
+│   ├── anomaly_ai.py
+│   └── email_alert.py
 ├── frontend/
 │   ├── app.py
 │   ├── chart.py
-│   └── flight_form.py
+│   ├── flight_form.py
+│   └── bonuses.py
 ├── data/
 │   ├── flights_sample.csv
 │   ├── airlines.csv
@@ -48,7 +54,11 @@ G2-team3/
 | `backend/analysis.py` | Préparation Pandas, KPI, taux par aéroport, anomalies (IQR) |
 | `backend/report.py` | Rapport PDF |
 | `frontend/app.py` | Tableau de bord Streamlit (KPI, filtres, graphiques, alerte, cache) |
-| `frontend/chart.py` | Graphiques Pandas et tableau des journées atypiques |
+| `frontend/chart.py` | Fonctions graphiques auxiliaires. Le tableau de bord utilise actuellement les fonctions définies dans `app.py` |
+| `frontend/bonuses.py` | Affichage des prévisions, des résultats Isolation Forest et de l’alerte e-mail |
+| `backend/prediction.py` | Prévision sur sept jours et évaluation chronologique |
+| `backend/anomaly_ai.py` | Détection des journées atypiques avec Isolation Forest |
+| `backend/email_alert.py` | Envoi SMTP et journalisation des tentatives pour éviter les doublons |
 | `frontend/flight_form.py` | Ajout, modification et suppression d'un vol, avec validation |
 | `.streamlit/config.toml` | Thème de l'interface |
 
@@ -57,7 +67,7 @@ Les données sont collectées à partir de fichiers CSV, nettoyées et préparé
 
 - Les lignes dont la clé du vol ou les indicateurs annulé et dérouté sont invalides sont supprimées, car un vol sans clé complète ne peut pas être identifié.
 - Les doublons sur la clé du vol sont supprimés.
-- Les retards manquants ne sont pas remplacés par 0 : un retard absent correspond à un vol annulé ou dérouté, et le remplacer fausserait le taux de retard et le retard moyen.
+- Un retard manquant est conservé comme valeur manquante. Les vols sans retard d’arrivée connu sont exclus du calcul du taux.
 
 L'import affiche le nombre de lignes lues, invalides et dupliquées.
 
@@ -83,12 +93,15 @@ L'import affiche le nombre de lignes lues, invalides et dupliquées.
 - Ajouter un vol : validation des champs obligatoires, date non future, numéro de vol entre 1 et 9999, retard entre -180 et 3000 minutes, aéroports différents, index unique contre les doublons
 - Modifier un vol : correction du retard à l'arrivée et du statut annulé ou dérouté, avec contrôles de cohérence
 - Supprimer un vol : suppression avec case de confirmation
-- Bonus : alerte automatique et rapport PDF
+- Modifier ou supprimer : le sélecteur propose les 50 vols aux dates les plus récentes
+- Alerte visuelle et téléchargement du rapport PDF
+- Bonus supplémentaires : prévision à sept jours, Isolation Forest et alerte e-mail sur configuration
 
 ## 10. Lancement
-Depuis la racine du projet :
+Depuis la racine du projet, avec Python 3.14 installé, crée l’environnement si nécessaire.
 
-```
+```powershell
+py -3.14 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -m backend.etl
 .\.venv\Scripts\python.exe -m streamlit run frontend/app.py
